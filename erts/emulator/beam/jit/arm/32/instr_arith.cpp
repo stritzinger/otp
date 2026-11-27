@@ -108,8 +108,7 @@ void BeamModuleAssembler::emit_are_both_small(const ArgSource &LHS,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -133,8 +132,8 @@ void BeamGlobalAssembler::emit_plus_body_shared() {
 
     a.bind(error);
     {
-        /* emit_enter_runtime() was done in the module code. */
-        emit_leave_runtime();
+        /* The module code saved the reduction count. */
+        emit_leave_runtime<Update::eReductions>();
 
         /* Place the original arguments in X registers. */
         a.ldr(ARG1, TMP_MEM1q);
@@ -194,16 +193,16 @@ void BeamModuleAssembler::emit_i_plus(const ArgLabel &Fail,
     mov_var(ARG3, rhs);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_mixed_plus>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
 
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_plus_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -213,8 +212,7 @@ void BeamModuleAssembler::emit_i_plus(const ArgLabel &Fail,
 /*
  * ARG2 = Src
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -237,8 +235,8 @@ void BeamGlobalAssembler::emit_unary_minus_body_shared() {
 
     a.bind(error);
     {
-        /* emit_enter_runtime() was done in the module code. */
-        emit_leave_runtime();
+        /* The module code saved the reduction count. */
+        emit_leave_runtime<Update::eReductions>();
 
         /* Place the original argument in X0. */
         a.ldr(VAR, TMP_MEM1q);
@@ -282,16 +280,16 @@ void BeamModuleAssembler::emit_i_unary_minus(const ArgLabel &Fail,
     mov_var(ARG2, src);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm), erts_unary_minus>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
 
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_unary_minus_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -302,8 +300,7 @@ void BeamModuleAssembler::emit_i_unary_minus(const ArgLabel &Fail,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -329,8 +326,8 @@ void BeamGlobalAssembler::emit_minus_body_shared() {
 
     a.bind(error);
     {
-        /* emit_enter_runtime() was done in the module code. */
-        emit_leave_runtime();
+        /* The module code saved the reduction count. */
+        emit_leave_runtime<Update::eReductions>();
 
         /* Place the original arguments in X registers. */
         lea(ARG4, TMP_MEM1q);
@@ -388,15 +385,15 @@ void BeamModuleAssembler::emit_i_minus(const ArgLabel &Fail,
     mov_var(ARG3, rhs);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_mixed_minus>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_minus_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -430,7 +427,7 @@ void BeamGlobalAssembler::emit_mul_add_body_shared() {
           mul_error = a.new_label(), do_error = a.new_label();
 
     emit_enter_runtime_frame();
-    emit_enter_runtime();
+    emit_enter_runtime<Update::eReductions>();
 
     /* Save original arguments. */
     a.str(ARG2, TMP_MEM1q);
@@ -446,7 +443,7 @@ void BeamGlobalAssembler::emit_mul_add_body_shared() {
     runtime_call<Eterm (*)(Process *, Eterm, Eterm, Eterm, Eterm *), erts_mul_add>();
     a.add(a32::sp, a32::sp, imm(8));
 
-    emit_leave_runtime();
+    emit_leave_runtime<Update::eReductions>();
     emit_leave_runtime_frame();
 
     emit_branch_if_not_value(ARG1, error);
@@ -456,7 +453,7 @@ void BeamGlobalAssembler::emit_mul_add_body_shared() {
     {
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_mixed_times>();
 
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_leave_runtime_frame();
 
         emit_branch_if_not_value(ARG1, mul_error);
@@ -498,7 +495,7 @@ void BeamGlobalAssembler::emit_mul_add_guard_shared() {
     Label mul_failed = a.new_label();
 
     emit_enter_runtime_frame();
-    emit_enter_runtime();
+    emit_enter_runtime<Update::eReductions>();
 
     a.str(ARG4, TMP_MEM1q);
 
@@ -512,7 +509,7 @@ void BeamGlobalAssembler::emit_mul_add_guard_shared() {
     runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_mixed_plus>();
 
     a.bind(mul_failed);
-    emit_leave_runtime();
+    emit_leave_runtime<Update::eReductions>();
     emit_leave_runtime_frame();
 
     a.bx(a32::lr);
@@ -729,7 +726,7 @@ void BeamGlobalAssembler::emit_int_div_rem_guard_shared() {
     a.bind(generic);
     {
         emit_enter_runtime_frame();
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
 
         a.mov(ARG1, c_p);
         lea(ARG4, TMP_MEM4q); /* quotient out */
@@ -739,7 +736,7 @@ void BeamGlobalAssembler::emit_int_div_rem_guard_shared() {
         runtime_call<int (*)(Process *, Eterm, Eterm, Eterm *, Eterm *), erts_int_div_rem>();
         a.add(a32::sp, a32::sp, imm(8));
 
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_leave_runtime_frame();
 
         a.tst(ARG1, ARG1);
@@ -793,7 +790,7 @@ void BeamGlobalAssembler::emit_int_div_rem_body_shared() {
     a.bind(generic_div);
     {
         emit_enter_runtime_frame();
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
 
         /* Save MFA and original arguments for the error path. */
         a.str(ARG2, TMP_MEM1q);
@@ -808,7 +805,7 @@ void BeamGlobalAssembler::emit_int_div_rem_body_shared() {
         runtime_call<int (*)(Process *, Eterm, Eterm, Eterm *, Eterm *), erts_int_div_rem>();
         a.add(a32::sp, a32::sp, imm(8));
 
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_leave_runtime_frame();
 
         a.tst(ARG1, ARG1);
@@ -1068,8 +1065,7 @@ void BeamModuleAssembler::emit_i_m_div(const ArgLabel &Fail,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -1093,8 +1089,8 @@ void BeamGlobalAssembler::emit_bitwise_fallback_body(const ErtsCodeMFA *mfa) {
 
     a.bind(error);
     {
-        /* emit_enter_runtime() was done in the module code. */
-        emit_leave_runtime();
+        /* The module code saved the reduction count. */
+        emit_leave_runtime<Update::eReductions>();
 
         /* Place the original arguments in X registers. */
         a.ldr(ARG1, TMP_MEM1q);
@@ -1157,15 +1153,15 @@ void BeamModuleAssembler::emit_i_band(const ArgLabel &Fail,
     mov_var(ARG3, rhs);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_band>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_i_band_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -1177,8 +1173,7 @@ void BeamModuleAssembler::emit_i_band(const ArgLabel &Fail,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * Result is returned in RET.
  */
@@ -1216,15 +1211,15 @@ void BeamModuleAssembler::emit_i_bor(const ArgLabel &Fail,
     mov_var(ARG3, rhs);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_bor>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_i_bor_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -1238,8 +1233,7 @@ void BeamModuleAssembler::emit_i_bor(const ArgLabel &Fail,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -1280,15 +1274,15 @@ void BeamModuleAssembler::emit_i_bxor(const ArgLabel &Fail,
     mov_var(ARG3, rhs);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_bxor>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_i_bxor_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -1303,8 +1297,7 @@ void BeamModuleAssembler::emit_i_bxor(const ArgLabel &Fail,
 /*
  * ARG1 = Src
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1. Error is indicated by
  * THE_NON_VALUE.
@@ -1327,8 +1320,7 @@ void BeamGlobalAssembler::emit_i_bnot_guard_shared() {
 /*
  * ARG1 = Src
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -1355,8 +1347,8 @@ void BeamGlobalAssembler::emit_i_bnot_body_shared() {
 
     a.bind(error);
     {
-        /* emit_enter_runtime() was done in the module code. */
-        emit_leave_runtime();
+        /* The module code saved the reduction count. */
+        emit_leave_runtime<Update::eReductions>();
 
         /* Place the original argument in X register. */
         a.ldr(ARG1, TMP_MEM1q);
@@ -1388,14 +1380,14 @@ void BeamModuleAssembler::emit_i_bnot(const ArgLabel &Fail,
     }
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_i_bnot_guard_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_i_bnot_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     a.bind(next);
@@ -1409,8 +1401,7 @@ void BeamModuleAssembler::emit_i_bnot(const ArgLabel &Fail,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -1503,15 +1494,15 @@ void BeamModuleAssembler::emit_i_bsr(const ArgLabel &Fail,
         mov_arg(ARG3, RHS);
 
         if (Fail.get() != 0) {
-            emit_enter_runtime();
+            emit_enter_runtime<Update::eReductions>();
             a.mov(ARG1, c_p);
             runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_bsr>();
-            emit_leave_runtime();
+            emit_leave_runtime<Update::eReductions>();
             emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
         } else {
-            emit_enter_runtime();
+            emit_enter_runtime<Update::eReductions>();
             fragment_call(ga->get_i_bsr_body_shared());
-            emit_leave_runtime();
+            emit_leave_runtime<Update::eReductions>();
         }
 
         mov_var(dst, ARG1);
@@ -1527,8 +1518,7 @@ void BeamModuleAssembler::emit_i_bsr(const ArgLabel &Fail,
  * ARG2 = LHS
  * ARG3 = RHS
  *
- * The module code must have executed emit_enter_runtime()
- * before calling this function.
+ * The module code must save the reduction count before this call.
  *
  * The result is returned in ARG1.
  */
@@ -1589,15 +1579,15 @@ void BeamModuleAssembler::emit_i_bsl(const ArgLabel &Fail,
     mov_var(ARG3, rhs);
 
     if (Fail.get() != 0) {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         a.mov(ARG1, c_p);
         runtime_call<Eterm (*)(Process *, Eterm, Eterm), erts_bsl>();
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
         emit_branch_if_not_value(ARG1, resolve_beam_label(Fail, dispUnknown));
     } else {
-        emit_enter_runtime();
+        emit_enter_runtime<Update::eReductions>();
         fragment_call(ga->get_i_bsl_body_shared());
-        emit_leave_runtime();
+        emit_leave_runtime<Update::eReductions>();
     }
 
     mov_var(dst, ARG1);
