@@ -478,7 +478,8 @@ void BeamGlobalAssembler::emit_call_light_bif_shared() {
             a.cmp(TMP, VAR);
             a.b_lo(gc_after_bif_call);
 
-            /* Clear the heap fragment marker if no collection is necessary. */
+            /* No GC is needed, so a saved live_hf_end marker is no longer
+             * valid. Clear it unless it is already cleared. */
             const a32::Mem live_hf_end(c_p, offsetof(Process, live_hf_end));
             a.ldr(TMP, live_hf_end);
             mov_imm(VAR, ERTS_INVALID_HFRAG_PTR);
