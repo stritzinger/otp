@@ -2051,6 +2051,10 @@ void BeamGlobalAssembler::emit_is_in_range_shared() {
     mov_imm(ARG4, 0);
     runtime_call<Sint (*)(Eterm, Eterm, int, int), erts_cmp_compound>();
     a.cmp(ARG1, imm(0));
+    a.b_gt(done);
+
+    /* Set the zero flag for a value in the range. */
+    a.cmp(ARG1, ARG1);
 
     a.bind(done);
     emit_leave_runtime();
