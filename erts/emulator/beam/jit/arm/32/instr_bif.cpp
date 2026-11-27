@@ -477,6 +477,14 @@ void BeamGlobalAssembler::emit_call_light_bif_shared() {
             a.lsl(VAR, VAR, imm(2));
             a.cmp(TMP, VAR);
             a.b_lo(gc_after_bif_call);
+
+            /* Clear the heap fragment marker if no collection is necessary. */
+            const a32::Mem live_hf_end(c_p, offsetof(Process, live_hf_end));
+            a.ldr(TMP, live_hf_end);
+            mov_imm(VAR, ERTS_INVALID_HFRAG_PTR);
+            a.cmp(TMP, VAR);
+            a.b_eq(check_bif_return);
+            a.str(VAR, live_hf_end);
         }
 
         a.bind(check_bif_return);
